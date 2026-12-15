@@ -163,26 +163,10 @@ public class VisitorApplyService {
             }
         }
 
-        // ⑦ 被访人身份
-        if (rejectReason == null) {
-            if (configService.getBool("audit.host.required", false)) {
-                Long hosts = vehicleMapper.selectCount(new LambdaQueryWrapper<Vehicle>()
-                        .eq(Vehicle::getOwnerPhone, req.getHostPhone())
-                        .eq(Vehicle::getStatus, "APPROVED"));
-                boolean ok = hosts != null && hosts > 0;
-                rules.add("⑦ 被访人身份" + (ok ? "校验通过" : "未在校内档案中登记"));
-                if (!ok && manualReason == null) {
-                    manualReason = "被访人 " + req.getHostName() + " 未在校内人员档案中登记，转人工核实";
-                }
-            } else {
-                rules.add("⑦ 被访人身份校验未启用");
-            }
-        }
-
-        // ⑧ 自动审核总开关
+        // ⑦ 自动审核总开关
         if (!configService.getBool("audit.auto.enable", true)) {
             manualReason = "系统已关闭自动审核，申请转人工处理";
-            rules.add("⑧ 自动审核已关闭");
+            rules.add("⑦ 自动审核已关闭");
         }
 
         VisitorApply apply = new VisitorApply();
@@ -193,8 +177,8 @@ public class VisitorApplyService {
         apply.setPlateNo(plate);
         apply.setPlateColor(StringUtils.hasText(req.getPlateColor()) ? req.getPlateColor() : "蓝牌");
         apply.setVisitReason(req.getVisitReason().trim());
-        apply.setHostName(req.getHostName().trim());
-        apply.setHostPhone(req.getHostPhone().trim());
+        apply.setHostName(StringUtils.hasText(req.getHostName()) ? req.getHostName().trim() : null);
+        apply.setHostPhone(StringUtils.hasText(req.getHostPhone()) ? req.getHostPhone().trim() : null);
         apply.setHostDept(req.getHostDept());
         apply.setPlanStart(planStart);
         apply.setPlanEnd(planEnd);

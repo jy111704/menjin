@@ -27,7 +27,7 @@ public class ConfigService {
     private static final Pattern TIME_PATTERN = Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
 
     private static final Set<String> BOOL_KEYS = Set.of(
-            "audit.auto.enable", "audit.host.required", "audit.blacklist.reject", "gate.plate.auto.open");
+            "audit.auto.enable", "audit.blacklist.reject", "gate.plate.auto.open");
 
     private static final Set<String> INT_KEYS = Set.of(
             "audit.daily.limit", "audit.advance.days", "pass.advance.minutes",

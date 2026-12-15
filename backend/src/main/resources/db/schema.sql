@@ -225,13 +225,12 @@ CREATE TABLE IF NOT EXISTS `audit_log` (
 -- ---------------------------------------------------------------------
 INSERT INTO `sys_config` (`config_key`, `config_value`, `config_name`, `remark`, `group_name`) VALUES
   ('audit.auto.enable',        'true',    '启用自动审核',       '关闭后所有访客申请转人工审核', '自动审核'),
-  ('audit.host.required',      'false',   '校验被访人',         '开启后，被访人手机号必须能在校内车辆档案中找到，否则转人工', '自动审核'),
   ('audit.blacklist.reject',   'true',    '黑名单直接拒绝',     '命中黑名单车牌直接驳回，不转人工', '自动审核'),
   ('audit.daily.limit',        '3',       '单日申请上限',       '同一手机号 24 小时内提交申请超过该数量转人工审核', '自动审核'),
   ('audit.advance.days',       '7',       '最大提前申请天数',   '计划入场时间距当前超过该天数不予受理', '自动审核'),
   ('audit.worktime.start',     '06:00',   '允许通行开始时间',   '计划入场时间早于该时刻转人工审核', '自动审核'),
   ('audit.worktime.end',       '23:00',   '允许通行结束时间',   '计划入场时间晚于该时刻转人工审核', '自动审核'),
-  ('pass.advance.minutes',     '120',     '允许提前入场分钟',   '二维码在计划入场时间前多少分钟开始生效', '通行策略'),
+  ('pass.advance.minutes',     '120',     '允许提前入场分钟',   '通行凭证在计划入场时间前多少分钟开始生效', '通行策略'),
   ('pass.max.valid.hours',     '24',      '单次通行最长时长(小时)', '计划停留时间超过该值不予受理', '通行策略'),
   ('pass.overtime.grace',      '60',      '超时未出场宽限(分钟)', '超过失效时间该分钟数仍未出场，自动标记超时并作废', '通行策略'),
   ('gate.plate.auto.open',     'true',    '校内车辆自动放行',   '校内已审核车辆在有效期内的车牌核验直接放行', '通行策略')

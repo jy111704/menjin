@@ -35,11 +35,10 @@ public class VisitorApplyRequest {
     @Size(max = 200, message = "来访事由过长")
     private String visitReason;
 
-    @NotBlank(message = "请填写被访人姓名")
+    @Size(max = 50, message = "被访人姓名过长")
     private String hostName;
 
-    @NotBlank(message = "请填写被访人手机号")
-    @Pattern(regexp = "^1[3-9]\\d{9}$", message = "被访人手机号格式不正确")
+    @Pattern(regexp = "^$|^1[3-9]\\d{9}$", message = "被访人手机号格式不正确")
     private String hostPhone;
 
     private String hostDept;
