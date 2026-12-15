@@ -177,8 +177,8 @@ public class VisitorApplyService {
         apply.setPlateNo(plate);
         apply.setPlateColor(StringUtils.hasText(req.getPlateColor()) ? req.getPlateColor() : "蓝牌");
         apply.setVisitReason(req.getVisitReason().trim());
-        apply.setHostName(StringUtils.hasText(req.getHostName()) ? req.getHostName().trim() : null);
-        apply.setHostPhone(StringUtils.hasText(req.getHostPhone()) ? req.getHostPhone().trim() : null);
+        apply.setHostName(StringUtils.hasText(req.getHostName()) ? req.getHostName().trim() : "");
+        apply.setHostPhone(StringUtils.hasText(req.getHostPhone()) ? req.getHostPhone().trim() : "");
         apply.setHostDept(req.getHostDept());
         apply.setPlanStart(planStart);
         apply.setPlanEnd(planEnd);
