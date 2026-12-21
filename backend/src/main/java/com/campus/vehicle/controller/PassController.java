@@ -27,11 +27,6 @@ public class PassController {
         return R.ok(passService.page(page, size, keyword, status, passType));
     }
 
-    @GetMapping("/{id}/qr")
-    public R<PassCode> qr(@PathVariable Long id) {
-        return R.ok(passService.fillQr(passService.getById(id)));
-    }
-
     @PostMapping("/{id}/void")
     public R<Void> voidPass(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
         PassCode pass = passService.getById(id);

@@ -4,7 +4,6 @@ import com.campus.vehicle.common.R;
 import com.campus.vehicle.dto.VisitorApplyRequest;
 import com.campus.vehicle.entity.VisitorApply;
 import com.campus.vehicle.service.ConfigService;
-import com.campus.vehicle.service.PassService;
 import com.campus.vehicle.service.VisitorApplyService;
 import com.campus.vehicle.util.IpUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +24,6 @@ import java.util.Map;
 public class PublicController {
 
     private final VisitorApplyService applyService;
-    private final PassService passService;
     private final ConfigService configService;
 
     @GetMapping("/health")
@@ -60,24 +58,5 @@ public class PublicController {
     @PostMapping("/apply/{applyNo}/cancel")
     public R<VisitorApply> cancel(@PathVariable String applyNo, @RequestParam String phone) {
         return R.ok(applyService.cancel(applyNo, phone, false));
-    }
-
-    /** 凭令牌查看通行码（二维码内容本身即为凭证） */
-    @GetMapping("/pass/{token}")
-    public R<Map<String, Object>> pass(@PathVariable String token) {
-        var pass = passService.findByToken(token);
-        if (pass == null) {
-            return R.fail(404, "通行码不存在");
-        }
-        passService.fillQr(pass);
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("passNo", pass.getPassNo());
-        data.put("plateNo", pass.getPlateNo());
-        data.put("holderName", pass.getHolderName());
-        data.put("validStart", pass.getValidStart());
-        data.put("validEnd", pass.getValidEnd());
-        data.put("status", pass.getStatus());
-        data.put("qrImage", pass.getQrImage());
-        return R.ok(data);
     }
 }

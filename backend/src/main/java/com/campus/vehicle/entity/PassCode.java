@@ -1,7 +1,6 @@
 package com.campus.vehicle.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -16,7 +15,6 @@ public class PassCode {
     private Long id;
 
     private String passNo;
-    private String qrToken;
     /** VISITOR / INTERNAL */
     private String passType;
     private Long applyId;
@@ -34,12 +32,4 @@ public class PassCode {
     private String exitGate;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
-
-    /** 二维码图片（data:image/png;base64,...），非表字段 */
-    @TableField(exist = false)
-    private String qrImage;
-
-    /** 二维码原始内容，非表字段 */
-    @TableField(exist = false)
-    private String qrContent;
 }

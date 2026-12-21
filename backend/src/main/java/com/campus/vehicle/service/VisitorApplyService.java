@@ -210,7 +210,7 @@ public class VisitorApplyService {
             PassCode pass = passService.issueForVisitor(apply);
             apply.setPassId(pass.getId());
             applyMapper.updateById(apply);
-            apply.setPass(passService.fillQr(pass));
+            apply.setPass(pass);
             log.info("申请 {} 自动通过，签发通行码 {}", apply.getApplyNo(), pass.getPassNo());
         }
         return apply;
@@ -238,7 +238,7 @@ public class VisitorApplyService {
             PassCode pass = passService.issueForVisitor(apply);
             apply.setPassId(pass.getId());
             apply.setStatus("APPROVED");
-            apply.setPass(passService.fillQr(pass));
+            apply.setPass(pass);
         } else {
             apply.setStatus("REJECTED");
         }
@@ -309,7 +309,7 @@ public class VisitorApplyService {
         apply.setPassId(pass.getId());
         apply.setStatus("AUTO_APPROVED");
         applyMapper.updateById(apply);
-        apply.setPass(passService.fillQr(pass));
+        apply.setPass(pass);
         auditLogService.log("访客审核", "重新签发通行码",
                 "申请 " + apply.getApplyNo() + "，通行码 " + pass.getPassNo());
         return apply;
@@ -354,7 +354,7 @@ public class VisitorApplyService {
             throw new BizException("申请不存在");
         }
         if (apply.getPassId() != null) {
-            apply.setPass(passService.fillQr(passMapper.selectById(apply.getPassId())));
+            apply.setPass(passMapper.selectById(apply.getPassId()));
         }
         return apply;
     }
@@ -370,7 +370,7 @@ public class VisitorApplyService {
             throw new BizException(403, "手机号与申请单不匹配");
         }
         if (apply.getPassId() != null) {
-            apply.setPass(passService.fillQr(passMapper.selectById(apply.getPassId())));
+            apply.setPass(passMapper.selectById(apply.getPassId()));
         }
         return apply;
     }

@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * 校园车辆出入登记管理系统
- * 访客车辆在线申请 -> 规则引擎自动审核 -> 生成限时二维码 -> 门岗核验放行 -> 离场自动销号
+ * 访客车辆在线申请 -> 规则引擎自动审核 -> 生成通行凭证 -> 门岗识别车牌核验放行 -> 离场自动销号
  */
 @SpringBootApplication
 @EnableScheduling

@@ -18,7 +18,6 @@ import com.campus.vehicle.security.LoginUser;
 import com.campus.vehicle.security.UserContext;
 import com.campus.vehicle.util.NoGen;
 import com.campus.vehicle.util.PlateUtil;
-import com.campus.vehicle.util.QrSignUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,7 +31,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * 门岗核验：扫码放行、车牌放行、出场销号
+ * 门岗核验：车牌放行、出场销号
  */
 @Slf4j
 @Service
@@ -48,7 +47,6 @@ public class VerifyService {
     private final PassService passService;
     private final BlacklistService blacklistService;
     private final ConfigService configService;
-    private final QrSignUtil qrSignUtil;
 
     @Transactional
     public VerifyResult verify(VerifyRequest req) {
@@ -66,32 +64,10 @@ public class VerifyService {
             }
         }
 
-        if (StringUtils.hasText(req.getCode())) {
-            return byQr(req.getCode().trim(), gate, direction);
-        }
         if (StringUtils.hasText(req.getPlateNo())) {
             return byPlate(req.getPlateNo(), gate, direction);
         }
-        throw new BizException("请扫描通行二维码或输入车牌号");
-    }
-
-    // =================================================================
-    // 二维码通道
-    // =================================================================
-    private VerifyResult byQr(String code, Gate gate, String direction) {
-        String token = qrSignUtil.verify(code);
-        if (token == null) {
-            return reject(null, null, direction, "二维码无效或已被篡改，请让访客在小程序中重新打开通行码", gate);
-        }
-        PassCode pass = passService.findByToken(token);
-        if (pass == null) {
-            return reject(null, null, direction, "通行码不存在，可能已被签发方作废", gate);
-        }
-        String realDirection = direction != null ? direction
-                : ("IN_USE".equals(pass.getStatus()) ? "OUT" : "IN");
-        return "IN".equals(realDirection)
-                ? doEnter(pass, gate, "QR")
-                : doExit(pass, gate, "QR");
+        throw new BizException("请输入车牌号");
     }
 
     // =================================================================

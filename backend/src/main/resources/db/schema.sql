@@ -97,12 +97,11 @@ CREATE TABLE IF NOT EXISTS `visitor_apply` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='访客通行申请';
 
 -- ---------------------------------------------------------------------
--- 4. 通行码（临时通行凭证，二维码载体）
+-- 4. 通行码（临时通行凭证）
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `pass_code` (
   `id`            BIGINT       NOT NULL AUTO_INCREMENT,
   `pass_no`       VARCHAR(32)  NOT NULL COMMENT '通行码编号',
-  `qr_token`      VARCHAR(64)  NOT NULL COMMENT '二维码令牌（HMAC 签名，唯一）',
   `pass_type`     VARCHAR(10)  NOT NULL COMMENT 'VISITOR 访客 / INTERNAL 校内',
   `apply_id`      BIGINT                DEFAULT NULL,
   `vehicle_id`    BIGINT                DEFAULT NULL,
@@ -142,7 +141,7 @@ CREATE TABLE IF NOT EXISTS `access_record` (
   `direction`      VARCHAR(5)   NOT NULL COMMENT 'IN 入场 / OUT 出场',
   `gate_id`        BIGINT                DEFAULT NULL,
   `gate_name`      VARCHAR(50)           DEFAULT NULL,
-  `channel`        VARCHAR(20)  NOT NULL DEFAULT 'QR' COMMENT 'QR 扫码 / PLATE 车牌 / MANUAL 人工',
+  `channel`        VARCHAR(20)  NOT NULL DEFAULT 'PLATE' COMMENT 'PLATE 车牌识别 / MANUAL 人工 / SYSTEM 系统自动',
   `verify_result`  VARCHAR(10)  NOT NULL DEFAULT 'PASS' COMMENT 'PASS 放行 / REJECT 拦截',
   `reject_reason`  VARCHAR(255)          DEFAULT NULL,
   `operator_id`    BIGINT                DEFAULT NULL,

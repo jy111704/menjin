@@ -9,8 +9,6 @@ import com.campus.vehicle.entity.Vehicle;
 import com.campus.vehicle.entity.VisitorApply;
 import com.campus.vehicle.mapper.PassCodeMapper;
 import com.campus.vehicle.util.NoGen;
-import com.campus.vehicle.util.QrImageUtil;
-import com.campus.vehicle.util.QrSignUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,7 +20,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 通行码：签发、作废、二维码渲染
+ * 通行码：签发、作废
  */
 @Slf4j
 @Service
@@ -31,7 +29,6 @@ public class PassService {
 
     private final PassCodeMapper passMapper;
     private final ConfigService configService;
-    private final QrSignUtil qrSignUtil;
 
     /** 为访客申请签发通行码：有效期 = [计划入场 - 允许提前分钟, 计划离场] */
     @Transactional
@@ -49,7 +46,6 @@ public class PassService {
 
         PassCode pass = new PassCode();
         pass.setPassNo(NoGen.pass());
-        pass.setQrToken(qrSignUtil.randomToken());
         pass.setPassType("VISITOR");
         pass.setApplyId(apply.getId());
         pass.setPlateNo(apply.getPlateNo());
@@ -72,7 +68,6 @@ public class PassService {
 
         PassCode pass = new PassCode();
         pass.setPassNo(NoGen.pass());
-        pass.setQrToken(qrSignUtil.randomToken());
         pass.setPassType("INTERNAL");
         pass.setVehicleId(vehicle.getId());
         pass.setPlateNo(vehicle.getPlateNo());
@@ -86,13 +81,6 @@ public class PassService {
         return pass;
     }
 
-    public PassCode findByToken(String token) {
-        if (token == null || token.isBlank()) {
-            return null;
-        }
-        return passMapper.selectOne(new LambdaQueryWrapper<PassCode>().eq(PassCode::getQrToken, token));
-    }
-
     public PassCode findActiveByPlate(String plateNo) {
         List<PassCode> list = passMapper.selectList(new LambdaQueryWrapper<PassCode>()
                 .eq(PassCode::getPlateNo, plateNo)
@@ -101,17 +89,6 @@ public class PassService {
                 .orderByDesc(PassCode::getId)
                 .last("limit 1"));
         return list.isEmpty() ? null : list.get(0);
-    }
-
-    /** 补充二维码图片与内容 */
-    public PassCode fillQr(PassCode pass) {
-        if (pass == null) {
-            return null;
-        }
-        String content = qrSignUtil.payload(pass.getQrToken());
-        pass.setQrContent(content);
-        pass.setQrImage(QrImageUtil.toBase64(content, 320));
-        return pass;
     }
 
     /** 作废 */

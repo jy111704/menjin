@@ -46,8 +46,6 @@ campus:
   jwt:
     secret: "campus-vehicle-access-control-2026-secret-key-please-change-in-production"
     expire-hours: 12
-  qr:
-    secret: "campus-pass-qrcode-signature-key-2026"
   ocr:
     provider: ${CAMPUS_OCR_PROVIDER:tencent}
     local-url: ${CAMPUS_OCR_LOCAL_URL:http://127.0.0.1:8715}

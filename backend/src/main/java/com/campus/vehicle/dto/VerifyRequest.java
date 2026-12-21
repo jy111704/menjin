@@ -5,9 +5,6 @@ import lombok.Data;
 @Data
 public class VerifyRequest {
 
-    /** 二维码内容 */
-    private String code;
-
     /** 车牌号（车牌识别通道） */
     private String plateNo;
 

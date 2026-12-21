@@ -135,7 +135,7 @@ public class RecordService {
                 row.createCell(3).setCellValue("IN".equals(r.getDirection()) ? "入场" : "出场");
                 row.createCell(4).setCellValue(nvl(r.getGateName()));
                 row.createCell(5).setCellValue(switch (nvl(r.getChannel())) {
-                    case "QR" -> "扫码";
+                    case "QR" -> "通行凭证";
                     case "PLATE" -> "车牌识别";
                     case "SYSTEM" -> "系统自动";
                     default -> "人工";

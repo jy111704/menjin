@@ -22,7 +22,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <mybatis-plus.version>3.5.9</mybatis-plus.version>
         <jjwt.version>0.12.5</jjwt.version>
-        <zxing.version>3.5.3</zxing.version>
         <poi.version>5.2.5</poi.version>
         <tencentcloud.ocr.version>3.2.63</tencentcloud.ocr.version>
     </properties>
@@ -84,17 +83,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- 二维码生成 -->
-        <dependency>
-            <groupId>com.google.zxing</groupId>
-            <artifactId>core</artifactId>
-            <version>${zxing.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.google.zxing</groupId>
-            <artifactId>javase</artifactId>
-            <version>${zxing.version}</version>
-        </dependency>
 
         <!-- Excel 导出 -->
         <dependency>

@@ -24,7 +24,7 @@ public class VerifyController {
     private final GateService gateService;
     private final RecordService recordService;
 
-    /** 扫码或车牌核验：一次调用完成放行/拦截 + 出入登记 */
+    /** 车牌核验：一次调用完成放行/拦截 + 出入登记 */
     @PostMapping
     public R<VerifyResult> verify(@RequestBody VerifyRequest request) {
         return R.ok(verifyService.verify(request));
