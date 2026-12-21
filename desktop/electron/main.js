@@ -80,11 +80,11 @@ function setupDownloads() {
   })
 }
 
-/* ------------------------------ 权限（摄像头扫码） ------------------------------ */
+/* ------------------------------ 权限（摄像头车牌识别） ------------------------------ */
 function setupPermissions(localOrigin) {
   const s = session.defaultSession
   s.setPermissionRequestHandler((wc, permission, callback) => {
-    if (permission === 'media') return callback(true) // 门岗扫码需要摄像头
+    if (permission === 'media') return callback(true) // 门岗车牌识别需要摄像头
     if (permission === 'clipboard-read' || permission === 'clipboard-sanitized-write' || permission === 'notifications') {
       return callback(true)
     }
