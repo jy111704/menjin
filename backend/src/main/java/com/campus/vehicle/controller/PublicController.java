@@ -4,6 +4,7 @@ import com.campus.vehicle.common.R;
 import com.campus.vehicle.dto.VisitorApplyRequest;
 import com.campus.vehicle.entity.VisitorApply;
 import com.campus.vehicle.service.ConfigService;
+import com.campus.vehicle.service.SmsCodeService;
 import com.campus.vehicle.service.VisitorApplyService;
 import com.campus.vehicle.util.IpUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,6 +26,7 @@ public class PublicController {
 
     private final VisitorApplyService applyService;
     private final ConfigService configService;
+    private final SmsCodeService smsCodeService;
 
     @GetMapping("/health")
     public R<String> health() {
@@ -43,6 +45,11 @@ public class PublicController {
         data.put("worktimeEnd", configService.get("audit.worktime.end", "23:00"));
         data.put("today", LocalDate.now().toString());
         return R.ok(data);
+    }
+
+    @PostMapping("/sms/send")
+    public R<Map<String, Object>> sendSms(@RequestBody Map<String, String> body) {
+        return R.ok(smsCodeService.send(body == null ? null : body.get("phone")));
     }
 
     @PostMapping("/apply")

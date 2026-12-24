@@ -47,6 +47,7 @@ public class VisitorApplyService {
     private final ConfigService configService;
     private final BlacklistService blacklistService;
     private final AuditLogService auditLogService;
+    private final SmsCodeService smsCodeService;
 
     // =================================================================
     // 提交申请（规则链自动审核）
@@ -75,6 +76,9 @@ public class VisitorApplyService {
         if (planStart.isAfter(now.plusDays(advanceDays))) {
             throw new BizException("最多可提前 " + advanceDays + " 天提交申请");
         }
+
+        // 手机号验证码校验（通过后即消耗，不能重复使用）
+        smsCodeService.verifyAndConsume(req.getPhone(), req.getSmsCode());
 
         List<String> rules = new ArrayList<>();
         String rejectReason = null;
