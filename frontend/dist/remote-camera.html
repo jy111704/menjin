@@ -168,6 +168,11 @@
   var pushing = false;
   var frameCount = 0;
   var lastError = '';
+  var canvas = document.createElement('canvas');
+  var lastUploadMs = 0;
+  var lastPushTs = 0;
+  var fpsSmooth = 0;
+  var lastFrameBytes = 0;
 
   function $(id) { return document.getElementById(id); }
 
@@ -322,9 +327,12 @@
       setBadge('推流中', 'ok');
       frameCount = 0;
       lastError = '';
+      lastUploadMs = 0;
+      lastPushTs = 0;
+      fpsSmooth = 0;
       pushing = true;
-      setMsg('statusMsg', '已连接摄像头，正在推送画面…', 'ok');
-      schedulePush();
+      setMsg('statusMsg', '已连接摄像头，正在高速推流…', 'ok');
+      schedulePush(0);
     } catch (e) {
       setMsg('statusMsg', '摄像头打开失败：' + (e.message || e.name), 'error');
       setBadge('未开始', '');
@@ -334,9 +342,9 @@
     }
   }
 
-  function schedulePush() {
+  function schedulePush(delay) {
     if (!pushing) return;
-    timer = setTimeout(pushOnce, 550);
+    timer = setTimeout(pushOnce, delay === undefined ? 40 : delay);
   }
 
   async function pushOnce() {
@@ -344,34 +352,63 @@
     var gateId = $('gateSelect').value;
     var video = $('video');
     if (!gateId || !video.videoWidth) {
-      schedulePush();
+      schedulePush(120);
       return;
     }
     try {
-      var scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
-      var w = Math.round(video.videoWidth * scale);
-      var h = Math.round(video.videoHeight * scale);
-      var canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      canvas.getContext('2d').drawImage(video, 0, 0, w, h);
-      var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.72); });
+      // 根据上一帧上传耗时自适应分辨率与画质，优先保证低延迟
+      var targetWidth = lastUploadMs > 1000 ? 800 : lastUploadMs > 450 ? 880 : 1040;
+      var quality = lastUploadMs > 1000 ? 0.55 : 0.65;
+      var scale = Math.min(1, targetWidth / Math.max(video.videoWidth, video.videoHeight));
+      var w = Math.max(320, Math.round(video.videoWidth * scale));
+      var h = Math.max(240, Math.round(video.videoHeight * scale));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      var ctx = canvas.getContext('2d', { alpha: false });
+      ctx.drawImage(video, 0, 0, w, h);
+      var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', quality); });
       if (!blob) throw new Error('画面生成失败');
-      var form = new FormData();
-      form.append('file', blob, 'frame.jpg');
-      await api('/camera/' + gateId + '/frame', { method: 'POST', body: form });
+      var started = performance.now();
+      var res = await fetch(API + '/camera/' + gateId + '/frame', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'image/jpeg' },
+        body: blob
+      });
+      lastUploadMs = Math.round(performance.now() - started);
+      if (res.status === 401) {
+        logout();
+        throw new Error('登录已失效，请重新登录');
+      }
+      var data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || data.code !== 0) {
+        throw new Error((data && (data.msg || data.message)) || ('推流失败（' + res.status + '）'));
+      }
       frameCount += 1;
+      lastFrameBytes = blob.size;
+      var nowTs = performance.now();
+      if (lastPushTs) {
+        var instant = 1000 / Math.max(1, nowTs - lastPushTs);
+        fpsSmooth = fpsSmooth ? fpsSmooth * 0.8 + instant * 0.2 : instant;
+      }
+      lastPushTs = nowTs;
       lastError = '';
       var gateName = $('gateSelect').options[$('gateSelect').selectedIndex].textContent;
-      setMsg('statusMsg', '推流中：' + gateName + ' · 已发送 ' + frameCount + ' 帧 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }), 'ok');
+      setMsg('statusMsg', '推流中：' + gateName + ' · 约 ' + fpsSmooth.toFixed(1) + ' fps · ' + w + '×' + h +
+        ' · 每帧 ' + Math.round(lastFrameBytes / 1024) + ' KB · 上传 ' + lastUploadMs + ' ms · 已发 ' + frameCount + ' 帧', 'ok');
+      setBadge(fpsSmooth ? fpsSmooth.toFixed(1) + ' fps' : '推流中', 'ok');
     } catch (e) {
       if (e.message && e.message.indexOf('登录已失效') >= 0) return;
       lastError = e.message || '推流失败';
+      fpsSmooth = 0;
       setMsg('statusMsg', '推流失败：' + lastError + '，正在重试…', 'error');
       setBadge('重连中', 'warn');
-    } finally {
-      schedulePush();
+      schedulePush(250);
+      return;
     }
+    schedulePush(40);
   }
 
   async function init() {
