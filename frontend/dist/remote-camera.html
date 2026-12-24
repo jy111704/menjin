@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#eef2f7">
+  <title>远程摄像头 · 校园车辆出入登记</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: #eef2f7;
+      color: #0f172a;
+      font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app { max-width: 520px; margin: 0 auto; padding: 18px 14px 32px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .eyebrow { font-size: 11px; letter-spacing: .08em; color: #64748b; }
+    h1 { margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+    }
+    .hint { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: #64748b; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #334155; }
+    label input, label select {
+      display: block;
+      width: 100%;
+      height: 48px;
+      margin-top: 7px;
+      padding: 0 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #fff;
+      color: #0f172a;
+      font: inherit;
+      font-size: 16px;
+      outline: none;
+    }
+    label input:focus, label select:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+    .card > label + label { margin-top: 12px; }
+    button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .primary { margin-top: 14px; background: #1d4ed8; color: #fff; }
+    .primary:active { background: #1e40af; }
+    .danger { margin-top: 10px; background: #fee2e2; color: #b91c1c; }
+    .ghost { width: auto; min-height: 36px; padding: 0 12px; font-size: 12px; border-radius: 10px; background: #f1f5f9; color: #0f172a; }
+    .camera-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .badge {
+      flex: none;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .preview {
+      margin-top: 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0f172a;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .preview .placeholder { color: #94a3b8; font-size: 13px; padding: 20px; text-align: center; line-height: 1.6; }
+    .msg { margin: 10px 0 0; font-size: 13px; line-height: 1.55; min-height: 20px; }
+    .msg.error { color: #b91c1c; }
+    .msg.ok { color: #166534; }
+    .notice {
+      margin-bottom: 12px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 12.5px;
+      line-height: 1.6;
+      border: 1px solid #fde68a;
+    }
+    .notice a { color: #92400e; font-weight: 700; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div>
+      <div class="eyebrow">CAMERA PUSH</div>
+      <h1>远程摄像头</h1>
+    </div>
+    <button id="logoutBtn" class="ghost" hidden>退出</button>
+  </div>
+
+  <div id="insecureNotice" class="notice" hidden>
+    当前不是 HTTPS，浏览器无法打开摄像头。请改用
+    <a id="httpsLink" href="#">HTTPS 地址</a> 打开本页。
+  </div>
+
+  <section id="loginView" class="card">
+    <label>账号
+      <input id="username" autocomplete="username" placeholder="门卫或管理员账号">
+    </label>
+    <label>密码
+      <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码">
+    </label>
+    <button id="loginBtn" class="primary">登录并连接摄像头</button>
+    <p id="loginMsg" class="msg"></p>
+  </section>
+
+  <div id="appView" hidden>
+    <section class="card">
+      <div class="camera-head">
+        <div>
+          <strong>推送画面</strong>
+          <p class="hint">选择门岗后开始，手机会持续把摄像头画面传给服务器。</p>
+        </div>
+        <span id="stateBadge" class="badge">未开始</span>
+      </div>
+      <label style="margin-top:12px">门岗
+        <select id="gateSelect"></select>
+      </label>
+      <div class="preview" id="preview">
+        <div class="placeholder" id="placeholder">摄像头未开启</div>
+        <video id="video" autoplay muted playsinline hidden></video>
+      </div>
+      <button id="startBtn" class="primary">开始推流</button>
+      <button id="stopBtn" class="danger" hidden>停止推流</button>
+      <p id="statusMsg" class="msg"></p>
+    </section>
+
+    <section class="card">
+      <p class="hint" style="margin:0">
+        使用方式：手机打开本页并开始推流后，在门岗核验页选择<b>同一门岗</b>，把摄像头来源切换为<b>远程摄像头</b>，再点“车牌识别”。
+        推流期间请保持本页在前台，不要锁屏。
+      </p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var API = '/api';
+  var TOKEN_KEY = 'cv_token';
+  var USER_KEY = 'cv_user';
+  var token = localStorage.getItem(TOKEN_KEY) || '';
+  var stream = null;
+  var timer = null;
+  var pushing = false;
+  var frameCount = 0;
+  var lastError = '';
+
+  function $(id) { return document.getElementById(id); }
+
+  function setMsg(id, text, type) {
+    var el = $(id);
+    el.textContent = text || '';
+    el.className = 'msg' + (type ? ' ' + type : '');
+  }
+
+  function setBadge(text, cls) {
+    var el = $('stateBadge');
+    el.textContent = text;
+    el.className = 'badge' + (cls ? ' ' + cls : '');
+  }
+
+  function secureCameraSupported() {
+    return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  }
+
+  function showLogin() {
+    $('loginView').hidden = false;
+    $('appView').hidden = true;
+    $('logoutBtn').hidden = true;
+  }
+
+  function showApp() {
+    $('loginView').hidden = true;
+    $('appView').hidden = false;
+    $('logoutBtn').hidden = false;
+  }
+
+  async function api(path, options) {
+    options = options || {};
+    var headers = new Headers(options.headers || {});
+    if (token) headers.set('Authorization', 'Bearer ' + token);
+    var body = options.body;
+    if (body && !(body instanceof FormData) && typeof body !== 'string') {
+      body = JSON.stringify(body);
+    }
+    if (body && !(body instanceof FormData)) {
+      headers.set('Content-Type', 'application/json');
+    }
+    var res = await fetch(API + path, { method: options.method || 'GET', headers: headers, body: body, cache: 'no-store' });
+    var data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (res.status === 401 || (data && data.code === 401)) {
+      logout();
+      throw new Error('登录已失效，请重新登录');
+    }
+    if (!res.ok || !data || data.code !== 0) {
+      throw new Error((data && (data.msg || data.message)) || ('请求失败（' + res.status + '）'));
+    }
+    return data.data;
+  }
+
+  function logout() {
+    token = '';
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    stopStream();
+    showLogin();
+  }
+
+  async function login() {
+    var username = $('username').value.trim();
+    var password = $('password').value;
+    if (!username || !password) {
+      setMsg('loginMsg', '请输入账号和密码', 'error');
+      return;
+    }
+    $('loginBtn').disabled = true;
+    setMsg('loginMsg', '登录中…', '');
+    try {
+      var data = await api('/auth/login', { method: 'POST', body: { username: username, password: password } });
+      token = data.token;
+      localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(USER_KEY, JSON.stringify(data.user || {}));
+      $('password').value = '';
+      setMsg('loginMsg', '', '');
+      showApp();
+      await loadGates();
+    } catch (e) {
+      setMsg('loginMsg', e.message, 'error');
+    } finally {
+      $('loginBtn').disabled = false;
+    }
+  }
+
+  async function loadGates() {
+    try {
+      var gates = await api('/verify/gates');
+      var select = $('gateSelect');
+      select.innerHTML = '';
+      if (!gates || !gates.length) {
+        var empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = '暂无启用门岗';
+        select.appendChild(empty);
+        return;
+      }
+      gates.forEach(function (gate) {
+        var option = document.createElement('option');
+        option.value = String(gate.id);
+        var direction = gate.direction === 'IN' ? '入口' : gate.direction === 'OUT' ? '出口' : '双向';
+        option.textContent = gate.gateName + '（' + direction + '）';
+        select.appendChild(option);
+      });
+    } catch (e) {
+      setMsg('statusMsg', '门岗加载失败：' + e.message, 'error');
+    }
+  }
+
+  function stopStream() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    pushing = false;
+    if (stream) {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+    }
+    $('video').srcObject = null;
+    $('video').hidden = true;
+    $('placeholder').hidden = false;
+    $('startBtn').hidden = false;
+    $('stopBtn').hidden = true;
+    setBadge('未开始', '');
+  }
+
+  async function startStream() {
+    if (!secureCameraSupported()) {
+      setMsg('statusMsg', '当前不是 HTTPS，无法打开摄像头；请用 HTTPS 地址打开本页。', 'error');
+      return;
+    }
+    var gateId = $('gateSelect').value;
+    if (!gateId) {
+      setMsg('statusMsg', '请先选择门岗', 'error');
+      return;
+    }
+    $('startBtn').disabled = true;
+    setMsg('statusMsg', '正在打开摄像头…', '');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+      var video = $('video');
+      video.srcObject = stream;
+      video.hidden = false;
+      $('placeholder').hidden = true;
+      await video.play();
+      $('startBtn').hidden = true;
+      $('stopBtn').hidden = false;
+      setBadge('推流中', 'ok');
+      frameCount = 0;
+      lastError = '';
+      pushing = true;
+      setMsg('statusMsg', '已连接摄像头，正在推送画面…', 'ok');
+      schedulePush();
+    } catch (e) {
+      setMsg('statusMsg', '摄像头打开失败：' + (e.message || e.name), 'error');
+      setBadge('未开始', '');
+      stopStream();
+    } finally {
+      $('startBtn').disabled = false;
+    }
+  }
+
+  function schedulePush() {
+    if (!pushing) return;
+    timer = setTimeout(pushOnce, 550);
+  }
+
+  async function pushOnce() {
+    if (!pushing) return;
+    var gateId = $('gateSelect').value;
+    var video = $('video');
+    if (!gateId || !video.videoWidth) {
+      schedulePush();
+      return;
+    }
+    try {
+      var scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+      var w = Math.round(video.videoWidth * scale);
+      var h = Math.round(video.videoHeight * scale);
+      var canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+      var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.72); });
+      if (!blob) throw new Error('画面生成失败');
+      var form = new FormData();
+      form.append('file', blob, 'frame.jpg');
+      await api('/camera/' + gateId + '/frame', { method: 'POST', body: form });
+      frameCount += 1;
+      lastError = '';
+      var gateName = $('gateSelect').options[$('gateSelect').selectedIndex].textContent;
+      setMsg('statusMsg', '推流中：' + gateName + ' · 已发送 ' + frameCount + ' 帧 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }), 'ok');
+    } catch (e) {
+      if (e.message && e.message.indexOf('登录已失效') >= 0) return;
+      lastError = e.message || '推流失败';
+      setMsg('statusMsg', '推流失败：' + lastError + '，正在重试…', 'error');
+      setBadge('重连中', 'warn');
+    } finally {
+      schedulePush();
+    }
+  }
+
+  async function init() {
+    if (!secureCameraSupported()) {
+      $('insecureNotice').hidden = false;
+      var link = $('httpsLink');
+      var host = location.hostname;
+      var httpsUrl = 'https://' + host + ':8443' + location.pathname;
+      link.href = httpsUrl;
+      link.textContent = httpsUrl;
+    }
+
+    $('loginBtn').addEventListener('click', login);
+    $('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+    $('logoutBtn').addEventListener('click', logout);
+    $('startBtn').addEventListener('click', startStream);
+    $('stopBtn').addEventListener('click', function () {
+      stopStream();
+      setMsg('statusMsg', '已停止推流', '');
+    });
+
+    if (!token) {
+      showLogin();
+      return;
+    }
+    try {
+      await api('/auth/me');
+      showApp();
+      await loadGates();
+    } catch (e) {
+      showLogin();
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
